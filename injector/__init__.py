@@ -1,8 +1,16 @@
 from functools import wraps
 import inspect
-from pyclbr import Class
+from typing import Protocol, TypeVar
 
-def inject(class_to_inject: Class) -> Class:
+
+class Injectable(Protocol):
+    def __init__(self) -> None: ...
+
+
+T = TypeVar("T", bound=Injectable)
+
+
+def inject(class_to_inject: type[T]) -> type[T]:
     original_init = class_to_inject.__init__
     signature = inspect.signature(class_to_inject.__init__)
 
@@ -17,5 +25,6 @@ def inject(class_to_inject: Class) -> Class:
                 if annotation is not inspect._empty and inspect.isclass(annotation):
                     bound.arguments[name] = annotation()
         original_init(**bound.arguments)
-    class_to_inject.__init__ = new_init
+
+    setattr(class_to_inject, "__init__", new_init)
     return class_to_inject
